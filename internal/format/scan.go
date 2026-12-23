@@ -70,9 +70,9 @@ var conflictMarkers = []string{"<<<<<<<", "=======", ">>>>>>>"}
 
 type scanner struct {
 	src    string
+	tokens []token
 	pos    int
 	line   int
-	tokens []token
 }
 
 // scan splits src into tokens the way Godot's text tokenizer does, and keeps

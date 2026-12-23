@@ -51,9 +51,9 @@ const (
 type spacer struct {
 	// last is the previous token that is not a comment or continuation.
 	last token
-	role role
 	// earlier is the token before last.
 	earlier token
+	role    role
 	// enumBraces counts the open braces of an enum body.
 	enumBraces int
 }

@@ -1,8 +1,13 @@
 package format
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 const tabWidth = 4
+
+var brackets = []string{"()", "[]", "{}"}
 
 // maxLevel bounds the size of the output, which repeats the indentation on every
 // line.
@@ -27,35 +32,35 @@ const (
 
 // line is the run of tokens between two line breaks.
 type line struct {
-	tokens []token
-	level  level
+	// keyword is the first token of the statement other than annotations and
+	// "static", or "" when the line holds only annotations.
+	keyword string
+	tokens  []token
+	level   level
 	// depth counts the blocks and brackets around the line.
 	depth int
 	// block indexes the innermost block, or is noBlock inside brackets.
 	block blockID
 	// starts reports whether a statement starts here.
 	starts bool
-	// keyword is the first token of that statement after any annotations and
-	// "static", or "" when the line holds only annotations.
-	keyword string
 }
 
 type block struct {
-	column column
-	level  level
 	// header is the keyword of the statement that opened the block.
 	header string
+	column column
+	level  level
 }
 
 type statement struct {
-	// first indexes the line where the statement starts.
-	first   int
-	level   level
 	keyword string
-	// colon reports whether a ":" outside brackets has been read.
-	colon bool
+	// first indexes the line where the statement starts.
+	first int
+	level level
 	// body is the level of a block opened by the statement.
 	body level
+	// colon reports whether a ":" outside brackets has been read.
+	colon bool
 }
 
 // frameKind is a region with its own rule for line breaks.
@@ -69,18 +74,18 @@ const (
 )
 
 type frame struct {
-	kind frameKind
 	// open is the innermost opening bracket.
 	open token
+	// outer is the statement that contains a lambda, and blocks counts the
+	// blocks around it.
+	outer  statement
+	blocks int
 	// level is the level of the line that holds open. Only a bracketFrame has it.
 	level level
 	// function is the level of a line holding a "func" whose ":" has not been
 	// read, or noFunction.
 	function level
-	// blocks counts the blocks around a lambda, and outer is the statement
-	// that contains it.
-	blocks int
-	outer  statement
+	kind     frameKind
 }
 
 type outliner struct {
@@ -89,9 +94,9 @@ type outliner struct {
 	// open indexes the blocks around the current token.
 	open     []blockID
 	frames   []frame
-	stmt     statement
-	prev     token
 	comments []int
+	prev     token
+	stmt     statement
 	indent   byte
 }
 
@@ -187,29 +192,29 @@ func (o *outliner) bracketLevel(first token) level {
 
 // newline handles a line break that ends a statement or opens a block.
 func (o *outliner) newline(l *line, first token) error {
-	column, err := o.column(first)
+	col, err := o.column(first)
 	if err != nil {
 		return err
 	}
 	if o.prev.is(":") {
-		if column <= o.innermost().column {
+		if col <= o.innermost().column {
 			return errorAt(first.line, "expected an indented block")
 		}
-		o.push(block{column: column, level: o.stmt.body, header: o.stmt.keyword})
+		o.push(block{column: col, level: o.stmt.body, header: o.stmt.keyword})
 		o.start()
 		return nil
 	}
 	enclosing := o.top().blocks
 	inline := len(o.open) == enclosing
 	ends := o.inLambda() && (first.closes() || first.is(","))
-	if column > o.innermost().column && !inline && !ends {
+	if col > o.innermost().column && !inline && !ends {
 		return errorAt(first.line, "unexpected indentation")
 	}
 	n := len(o.open)
-	for o.blocks[o.open[n-1]].column > column {
+	for o.blocks[o.open[n-1]].column > col {
 		n--
 	}
-	if n < len(o.open) && o.blocks[o.open[n-1]].column != column {
+	if n < len(o.open) && o.blocks[o.open[n-1]].column != col {
 		return errorAt(first.line, "indentation does not match an enclosing block")
 	}
 	if n > enclosing && !ends {
@@ -266,7 +271,7 @@ func (o *outliner) token(l *line, t token) error {
 		if o.inLambda() {
 			o.endLambda()
 		}
-		if !o.inBrackets() || !strings.Contains("()[]{}", o.top().open.text+t.text) {
+		if !o.inBrackets() || !slices.Contains(brackets, o.top().open.text+t.text) {
 			return errorAt(t.line, "unexpected %q", t.text)
 		}
 		o.frames = o.frames[:len(o.frames)-1]

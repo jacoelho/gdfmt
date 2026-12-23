@@ -52,5 +52,5 @@ Case: a multi-line string in a file saved with CRLF, whose length Godot counts w
 
 ## SAFE-11 Deep nesting
 
-Assumed: A file with a line that would be indented by more than 100 tabs is refused.
+Rule: A file with a line that would be indented by more than 100 tabs is refused.
 Case: a generated 60 KB file of 20,000 nested brackets, whose output would be 200 MB.

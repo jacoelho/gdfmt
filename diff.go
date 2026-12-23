@@ -16,8 +16,8 @@ const (
 )
 
 type edit struct {
-	op   operation
 	text string
+	op   operation
 }
 
 // unifiedDiff compares a file with its formatted text. Formatting adds, removes
@@ -82,7 +82,7 @@ func pairLines(before, after []string) []edit {
 	isBlank := func(s string) bool { return strings.TrimSpace(s) == "" }
 	for len(before) > 0 || len(after) > 0 {
 		if len(before) > 0 && len(after) > 0 && before[0] == after[0] {
-			edits = append(append(edits, added...), edit{keep, before[0]})
+			edits = append(append(edits, added...), edit{before[0], keep})
 			added = added[:0]
 			before, after = before[1:], after[1:]
 			continue
@@ -90,11 +90,11 @@ func pairLines(before, after []string) []edit {
 		blankAdded := len(before) == 0 || len(after) > 0 && isBlank(after[0]) && !isBlank(before[0])
 		blankRemoved := len(after) == 0 || len(before) > 0 && isBlank(before[0]) && !isBlank(after[0])
 		if !blankAdded {
-			edits = append(edits, edit{remove, before[0]})
+			edits = append(edits, edit{before[0], remove})
 			before = before[1:]
 		}
 		if !blankRemoved {
-			added = append(added, edit{add, after[0]})
+			added = append(added, edit{after[0], add})
 			after = after[1:]
 		}
 	}

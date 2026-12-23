@@ -19,6 +19,7 @@ func visitScripts(path string, visit func(name string, err error)) {
 	}
 	// The separator makes WalkDir enter a path that is a symbolic link.
 	root := path + string(filepath.Separator)
+	//nolint:errcheck // The callback reports every error and returns none.
 	_ = filepath.WalkDir(root, func(name string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
@@ -44,7 +45,7 @@ func ignored(dir string) bool {
 
 // replaceFile swaps in the new content with a rename, so an interrupted write
 // leaves the old file whole.
-func replaceFile(name string, content string) (err error) {
+func replaceFile(name string, content string) error {
 	target, err := filepath.EvalSymlinks(name)
 	if err != nil {
 		return err
@@ -62,23 +63,13 @@ func replaceFile(name string, content string) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			temp.Close()
-			os.Remove(temp.Name())
-		}
-	}()
-	if _, err = temp.WriteString(content); err != nil {
-		return err
+	_, err = temp.WriteString(content)
+	err = errors.Join(err, temp.Chmod(info.Mode().Perm()), temp.Sync(), temp.Close())
+	if err == nil {
+		err = os.Rename(temp.Name(), target)
 	}
-	if err = temp.Chmod(info.Mode().Perm()); err != nil {
-		return err
+	if err != nil {
+		return errors.Join(err, os.Remove(temp.Name()))
 	}
-	if err = temp.Sync(); err != nil {
-		return err
-	}
-	if err = temp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temp.Name(), target)
+	return nil
 }

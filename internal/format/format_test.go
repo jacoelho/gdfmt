@@ -221,7 +221,7 @@ func FuzzSource(f *testing.F) {
 	f.Fuzz(func(t *testing.T, src string) {
 		got, err := format.Source(src)
 		if err != nil {
-			if _, ok := err.(*format.SyntaxError); !ok {
+			if _, ok := err.(*format.SyntaxError); !ok { //nolint:errorlint // A wrapped *SyntaxError is a formatter defect.
 				t.Fatalf("Source(%q): %v", src, err)
 			}
 			return

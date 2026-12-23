@@ -68,10 +68,10 @@ Case: `gdfmt -w main.gd`, where main.gd links to `../shared/main.gd`.
 
 ## CMD-14 Read-only files
 
-Assumed: `-w` reports a file without write permission as an error and leaves it unchanged.
+Rule: `-w` reports a file without write permission as an error and leaves it unchanged.
 Case: `gdfmt -w main.gd`, where main.gd has mode 444.
 
 ## CMD-15 Owner of a rewritten file
 
-Assumed: `-w` replaces the file with a new one that belongs to the user who runs gdfmt.
+Rule: `-w` replaces the file with a new one that belongs to the user who runs gdfmt.
 Case: `sudo gdfmt -w main.gd`, where another user owns main.gd.

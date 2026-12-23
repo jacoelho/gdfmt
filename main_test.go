@@ -143,7 +143,7 @@ func TestDiffAppliesAsAPatch(t *testing.T) {
 			if got.code != 1 || got.stderr != "" {
 				t.Fatalf("got %+v", got)
 			}
-			cmd := exec.Command(patch, "-s", file)
+			cmd := exec.CommandContext(t.Context(), patch, "-s", file)
 			cmd.Stdin = strings.NewReader(got.stdout)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("patch: %v\n%s\n%s", err, out, got.stdout)

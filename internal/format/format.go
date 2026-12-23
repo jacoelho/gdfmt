@@ -13,8 +13,8 @@ import (
 
 // SyntaxError reports source that cannot be formatted.
 type SyntaxError struct {
-	Line    int
 	Message string
+	Line    int
 }
 
 func (e *SyntaxError) Error() string { return fmt.Sprintf("%d: %s", e.Line, e.Message) }
@@ -43,9 +43,8 @@ func Source(src string) (string, error) {
 		return "", err
 	}
 	output := render(lines, blocks, len(src))
-	// The error hides its *SyntaxError, because the fault is not in src.
 	if err := verify(tokens, lines, output); err != nil {
-		return "", fmt.Errorf("formatter defect, source left unchanged: %v", err)
+		return "", fmt.Errorf("formatter defect, source left unchanged: %v", err) //nolint:errorlint // Wrapping would expose a *SyntaxError, but the fault is not in src.
 	}
 	return output, nil
 }
